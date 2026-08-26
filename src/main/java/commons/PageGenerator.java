@@ -4,7 +4,7 @@ import org.openqa.selenium.WebDriver;
 
 import java.lang.reflect.Constructor;
 
-public class PageGeneratorManager {
+public class PageGenerator {
     public static <T extends BasePage> T getPage(Class<T> pageClass, WebDriver driver) {
         try {
             Constructor<T> constructor = pageClass.getConstructor(WebDriver.class);

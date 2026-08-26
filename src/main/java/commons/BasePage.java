@@ -6,6 +6,8 @@ import org.openqa.selenium.support.Color;
 import org.openqa.selenium.support.ui.ExpectedConditions;
 import org.openqa.selenium.support.ui.Select;
 import org.openqa.selenium.support.ui.WebDriverWait;
+import pageobjects.LoginPageObject;
+import pageuis.BasePageUI;
 
 import java.time.Duration;
 import java.util.List;
@@ -13,6 +15,7 @@ import java.util.Set;
 
 public class BasePage {
     private final WebDriver driver;
+    private final int longTimeout = 30;
 
     public BasePage(WebDriver driver) {
         this.driver = driver;
@@ -39,6 +42,9 @@ public class BasePage {
     }
 
     protected void sendkeyToElement(String locator, String value) {
+        getElement(locator).sendKeys(Keys.chord(Keys.CONTROL, "a"));
+        getElement(locator).sendKeys(Keys.BACK_SPACE);
+        sleepInMiliSeconds(200);
         getElement(locator).sendKeys(value);
     }
 
@@ -135,7 +141,11 @@ public class BasePage {
     }
 
     protected boolean isElementDisplayed(String locator) {
-        return getElement(locator).isDisplayed();
+        try {
+            return getElement(locator).isDisplayed();
+        } catch (NoSuchElementException exception) {
+            return false;
+        }
     }
 
     protected boolean isElementSelected(String locator) {
@@ -252,8 +262,12 @@ public class BasePage {
         ((JavascriptExecutor) driver).executeScript("arguments[0].setAttribute('value', '" + value + "');", getElement(locator));
     }
 
-    protected String getAttributeInDOMByJS(String locator, String attributeName) {
-        return (String) ((JavascriptExecutor) driver).executeScript("return arguments[0].getAttribute('" + attributeName + "');", getElement(locator));
+    protected String getElementAttributeByJS(String locator, String attributeName) {
+        return (String) ((JavascriptExecutor) driver).executeScript("return arguments[0].getAttribute(" + attributeName + ");", getElement(locator));
+    }
+
+    protected String getElementPropertyByJS(String locator, String propertyName) {
+        return (String) ((JavascriptExecutor) driver).executeScript("return arguments[0]." + propertyName + ";", getElement(locator));
     }
 
     protected String getElementValidationMessage(String locator) {
@@ -269,19 +283,37 @@ public class BasePage {
     }
 
     protected void waitForElementVisible(String locator) {
-        new WebDriverWait(driver, Duration.ofSeconds(30)).until(ExpectedConditions.visibilityOfElementLocated(getByLocator(locator)));
+        new WebDriverWait(driver, Duration.ofSeconds(longTimeout)).until(ExpectedConditions.visibilityOfElementLocated(getByLocator(locator)));
     }
 
     protected void waitForElementPresence(String locator) {
-        new WebDriverWait(driver, Duration.ofSeconds(30)).until(ExpectedConditions.presenceOfAllElementsLocatedBy(getByLocator(locator)));
+        new WebDriverWait(driver, Duration.ofSeconds(longTimeout)).until(ExpectedConditions.presenceOfAllElementsLocatedBy(getByLocator(locator)));
     }
 
     protected void waitForElementInvisible(String locator) {
-        new WebDriverWait(driver, Duration.ofSeconds(30)).until(ExpectedConditions.invisibilityOfElementLocated(getByLocator(locator)));
+        new WebDriverWait(driver, Duration.ofSeconds(longTimeout)).until(ExpectedConditions.invisibilityOfElementLocated(getByLocator(locator)));
+    }
+
+    protected void waitListElementInvisible(String locator) {
+        new WebDriverWait(driver, Duration.ofSeconds(longTimeout)).until(ExpectedConditions.invisibilityOfAllElements(getListElement(locator)));
     }
 
     protected void waitForElementClickable(String locator) {
-        new WebDriverWait(driver, Duration.ofSeconds(30)).until(ExpectedConditions.elementToBeClickable(getByLocator(locator)));
+        new WebDriverWait(driver, Duration.ofSeconds(longTimeout)).until(ExpectedConditions.elementToBeClickable(getByLocator(locator)));
+    }
+
+    protected WebElement findElementWithTimer(WebDriver driver, String locator) {
+        long startTime = System.currentTimeMillis();
+        try {
+            WebElement element = driver.findElement(getByLocator(locator));
+            long endTime = System.currentTimeMillis();
+            System.out.println("✅ Found [" + locator + "] in: " + (endTime - startTime) / 1000.0 + " seconds.");
+            return element;
+        } catch (NoSuchElementException e) {
+            long endTime = System.currentTimeMillis();
+            System.out.println("❌ Failed! Threw NoSuchElementException after: " + (endTime - startTime) / 1000.0 + " seconds.");
+            throw e;
+        }
     }
 
     protected WebElement getElement(String locator) {
@@ -310,12 +342,77 @@ public class BasePage {
             default -> throw new IllegalArgumentException("Locator type is not supported: " + locatorType);
         };
     }
-    
-    protected void sleepInSeconds(int timeInSeconds) {
+
+    public void sleepInMiliSeconds(int timeInMiliSeconds) {
+        try {
+            Thread.sleep(timeInMiliSeconds);
+        } catch (InterruptedException e) {
+            throw new RuntimeException(e);
+        }
+    }
+
+    public void sleepInSeconds(int timeInSeconds) {
         try {
             Thread.sleep(timeInSeconds * 1000L);
         } catch (InterruptedException e) {
             throw new RuntimeException(e);
         }
+    }
+
+    public void clickToModuleItemName(String moduleName) {
+        clickToElement(String.format(BasePageUI.MENU_ITEM, moduleName));
+    }
+
+    public boolean isModuleByTextInMenuItemDisplayed(String moduleName) {
+        return isElementDisplayed(String.format(BasePageUI.MENU_ITEM, moduleName));
+    }
+
+    public LoginPageObject clickLogoutOnTopMenu(WebDriver driver) {
+        clickToElement(BasePageUI.USER_DROPDOWN);
+        clickToElement(BasePageUI.LOGOUT_BUTTON);
+        return new LoginPageObject(driver);
+    }
+
+    public void clickToButtonByText(String buttonText) {
+        clickToElement(String.format(BasePageUI.BUTTON_BY_TEXT, buttonText));
+    }
+
+    public void enterToTextboxByName(String textboxName, String value) {
+        sendkeyToElement(String.format(BasePageUI.TEXTBOX_BY_NAME, textboxName), value);
+    }
+
+    public void enterToTextboxByLabel(String textboxLabel, String value) {
+        sendkeyToElement(String.format(BasePageUI.TEXTBOX_BY_LABEL, textboxLabel), value);
+    }
+
+    public String getTextboxValueByLabel(String textboxLabel) {
+        return getElementText(String.format(BasePageUI.TEXTBOX_BY_LABEL, textboxLabel));
+    }
+
+    public void getTextboxValueTest(String textboxLabel) {
+        System.out.println("Selenium value: " +  getElementAttribute(String.format(BasePageUI.TEXTBOX_BY_NAME, textboxLabel), "value"));
+        System.out.println("JS value: " +  getElementAttributeByJS(String.format(BasePageUI.TEXTBOX_BY_NAME, textboxLabel), "value"));
+    }
+
+
+    public String getTextboxValueByName(String textboxName) {
+        return getElementAttribute(String.format(BasePageUI.TEXTBOX_BY_NAME, textboxName), "value");
+    }
+
+    public void clickToCheckboxByLabel(String checkboxLabel) {
+        clickToElement(String.format(BasePageUI.CHECKBOX_BY_LABEL, checkboxLabel));
+    }
+
+    public boolean isToastMessageDisplayed(String successfullySaved) {
+        waitForElementVisible(String.format(BasePageUI.SUCCESS_TOAST_MESSAGE, successfullySaved));
+        return isElementDisplayed(String.format(BasePageUI.SUCCESS_TOAST_MESSAGE, successfullySaved));
+    }
+
+    public String getMessageText() {
+        return getElementText(BasePageUI.GENERAL_TOAST_MESSAGE);
+    }
+
+    public void waitAllSpinnerDisappeared() {
+        waitListElementInvisible(BasePageUI.SPINNER_ICON);
     }
 }

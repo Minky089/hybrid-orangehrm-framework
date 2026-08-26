@@ -22,8 +22,8 @@ public class BaseTest {
             default -> throw new RuntimeException("Browser name is not valid.");
         }
 
-        driver.get("http://127.0.0.1:8082/");
         driver.manage().timeouts().implicitlyWait(Duration.ofSeconds(15));
+        driver.get("http://127.0.0.1:8082/");
 
         return driver;
     }
