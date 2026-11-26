@@ -11,5 +11,5 @@ public class BasePageUI {
     public static final String SPINNER_ICON = "class=oxd-loading-spinner";
     public static final String SUCCESS_TOAST_MESSAGE = "xpath=//p[contains(@class,'oxd-text--toast-message') and text()='%s']";
     public static final String GENERAL_TOAST_MESSAGE = "xpath=//p[contains(@class,'oxd-text--toast-message')]";
-
+    public static final String UPLOAD_FILE_TYPE = "xpath=//input[@type='file']";
 }

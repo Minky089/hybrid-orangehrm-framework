@@ -1,5 +1,6 @@
 package commons;
 
+import commons.constant.GlobalConstants;
 import org.openqa.selenium.*;
 import org.openqa.selenium.interactions.Actions;
 import org.openqa.selenium.support.Color;
@@ -98,6 +99,10 @@ public class BasePage {
 
     protected String getElementCSSValue(String locator, String propertyName) {
         return getElement(locator).getCssValue(propertyName);
+    }
+
+    protected String getElementDOMProperty(String locator, String propertyName) {
+        return getElement(locator).getDomProperty(propertyName);
     }
 
     protected String getHexColorFromRGBA(String rgbaValue) {
@@ -286,6 +291,13 @@ public class BasePage {
         new WebDriverWait(driver, Duration.ofSeconds(longTimeout)).until(ExpectedConditions.visibilityOfElementLocated(getByLocator(locator)));
     }
 
+    protected void waitForElementSizeChanged(String locator, String oldSize) {
+        new WebDriverWait(driver, Duration.ofSeconds(longTimeout)).until(driver -> {
+            String width = getElement(locator).getDomProperty("naturalWidth");
+            return width != null && !width.equals("0") && !width.equals(oldSize);
+        });
+    }
+
     protected void waitForElementPresence(String locator) {
         new WebDriverWait(driver, Duration.ofSeconds(longTimeout)).until(ExpectedConditions.presenceOfAllElementsLocatedBy(getByLocator(locator)));
     }
@@ -409,10 +421,21 @@ public class BasePage {
     }
 
     public String getMessageText() {
+        waitForElementVisible(BasePageUI.GENERAL_TOAST_MESSAGE);
         return getElementText(BasePageUI.GENERAL_TOAST_MESSAGE);
     }
 
     public void waitAllSpinnerDisappeared() {
         waitListElementInvisible(BasePageUI.SPINNER_ICON);
     }
+
+    public void uploadMultipleFiles(String... fileNames) {
+        String filePath = GlobalConstants.UPLOAD_PATH;
+        StringBuilder fullFileName = new StringBuilder();
+        for (String file : fileNames) {
+            fullFileName.append(filePath).append(file).append("\n");
+        }
+        getElement(BasePageUI.UPLOAD_FILE_TYPE).sendKeys(fullFileName.toString().trim());
+    }
+
 }

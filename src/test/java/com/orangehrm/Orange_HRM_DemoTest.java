@@ -4,8 +4,8 @@ import commons.BaseTest;
 import commons.PageGenerator;
 import lombok.extern.log4j.Log4j2;
 import net.datafaker.Faker;
+import org.openqa.selenium.Dimension;
 import org.openqa.selenium.WebDriver;
-import org.testng.Assert;
 import org.testng.annotations.*;
 import pageobjects.*;
 
@@ -28,7 +28,7 @@ public class Orange_HRM_DemoTest extends BaseTest {
 
     @Parameters("browser")
     @BeforeClass
-    public void beforeClass(@Optional("FIREFOX") String browserName) {
+    public void beforeClass(@Optional("CHROME") String browserName) {
         driver = getDriverBrowser(browserName);
         loginPage = PageGenerator.getPage(LoginPageObject.class, driver);
         dashboardPage = loginPage.loginToSystem(username, password);
@@ -56,11 +56,11 @@ public class Orange_HRM_DemoTest extends BaseTest {
         addEmployeePage.enterToTextboxByLabel("Confirm Password", employeePassword);
 
         addEmployeePage.clickToButtonByText("Save");
-        Assert.assertTrue(addEmployeePage.isToastMessageDisplayed("Successfully Saved"));
+        verifyTrue(addEmployeePage.isToastMessageDisplayed("Successfully Saved"));
         personalDetailPage = PageGenerator.getPage(PersonalDetailPageObject.class, driver);
-        Assert.assertEquals(personalDetailPage.getTextboxValueByName("firstName"), employeeFirstName);
-        Assert.assertEquals(personalDetailPage.getTextboxValueByName("lastName"), employeeLastName);
-        Assert.assertEquals(personalDetailPage.getTextboxValueByLabel("Employee Id"), employeeID);
+        verifyEquals(personalDetailPage.getTextboxValueByName("firstName"), employeeFirstName);
+        verifyEquals(personalDetailPage.getTextboxValueByName("lastName"), employeeLastName);
+        verifyEquals(personalDetailPage.getTextboxValueByLabel("Employee Id"), employeeID);
 
         // Logout
         loginPage = personalDetailPage.clickLogoutOnTopMenu(driver);
@@ -72,19 +72,50 @@ public class Orange_HRM_DemoTest extends BaseTest {
         dashboardPage = PageGenerator.getPage(DashboardPageObject.class, driver);
 
         // Go to Dashboard page
-        Assert.assertTrue(dashboardPage.isModuleByTextInMenuItemDisplayed("My Info"));
+        verifyTrue(dashboardPage.isModuleByTextInMenuItemDisplayed("My Info"));
         dashboardPage.clickToModuleItemName("My Info");
         personalDetailPage = PageGenerator.getPage(PersonalDetailPageObject.class, driver);
 
         personalDetailPage.waitAllSpinnerDisappeared();
 
-        Assert.assertEquals(personalDetailPage.getTextboxValueByName("firstName"), employeeFirstName);
-        Assert.assertEquals(personalDetailPage.getTextboxValueByName("lastName"), employeeLastName);
-        Assert.assertEquals(personalDetailPage.getTextboxValueByLabel("Employee Id"), employeeID);
+        verifyEquals(personalDetailPage.getTextboxValueByName("firstName"), employeeFirstName);
+        verifyEquals(personalDetailPage.getTextboxValueByName("lastName"), employeeLastName);
+        verifyEquals(personalDetailPage.getTextboxValueByLabel("Employee Id"), employeeID);
     }
 
     @Test
     public void Employee_02_UploadAvatar() {
+        personalDetailPage.clickToProfileImage();
+        personalDetailPage.uploadMultipleFiles("1.5MB.png");
+        verifyEquals(personalDetailPage.getErrorMessageAtProfileImage(), "Attachment Size Exceeded");
+
+        personalDetailPage.uploadMultipleFiles("2MB.png");
+        verifyEquals(personalDetailPage.getErrorMessageAtProfileImage(), "Attachment Size Exceeded");
+
+        personalDetailPage.uploadMultipleFiles("4MB.png");
+        verifyEquals(personalDetailPage.getErrorMessageAtProfileImage(), "Attachment Size Exceeded");
+
+        personalDetailPage.uploadMultipleFiles("Note.docx");
+        verifyEquals(personalDetailPage.getErrorMessageAtProfileImage(), "File type not allowed");
+
+        personalDetailPage.uploadMultipleFiles("Note.pdf");
+        verifyEquals(personalDetailPage.getErrorMessageAtProfileImage(), "File type not allowed");
+
+        personalDetailPage.uploadMultipleFiles("Note.txt");
+        verifyEquals(personalDetailPage.getErrorMessageAtProfileImage(), "File type not allowed");
+
+        Dimension oldDimension = personalDetailPage.getProfileNaturalImageSize();
+        personalDetailPage.uploadMultipleFiles("LessThan1MB.png");
+        personalDetailPage.clickToButtonByText("Save");
+        verifyEquals(personalDetailPage.getMessageText(), "Successfully Updated");
+        personalDetailPage.waitAllSpinnerDisappeared();
+        personalDetailPage.waitForImageSizeChanged("200");
+        Dimension newDimension = personalDetailPage.getProfileNaturalImageSize();
+        verifyFalse(newDimension.equals(oldDimension));
+
+        personalDetailPage.uploadMultipleFiles("ChartRun.gif");
+        personalDetailPage.clickToButtonByText("Save");
+        verifyEquals(personalDetailPage.getMessageText(), "Successfully Updated");
     }
 
     @Test
